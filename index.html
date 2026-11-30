@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Equilibrium — Double-Entry Accounting & Expense Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .nav-tab {
+      transition: all 0.15s ease;
+    }
+    .nav-tab.active {
+      background-color: #eef2ff;
+      color: #4338ca;
+      font-weight: 600;
+    }
+    .modal-backdrop {
+      background-color: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(2px);
+    }
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div class="w-9 h-9 rounded-lg bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+            <i data-lucide="scale" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h1 class="text-base font-bold tracking-tight text-slate-900 leading-none">Equilibrium</h1>
+            <p class="text-[11px] text-slate-500 font-medium mt-0.5 hidden sm:block">Double-Entry Expense Ledger</p>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation -->
+        <nav id="desktop-nav" class="hidden lg:flex items-center gap-1" aria-label="Primary Navigation">
+          <button data-tab="dashboard" class="nav-tab active px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100 flex items-center gap-1.5">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+          </button>
+          <button data-tab="quick-entry" class="nav-tab px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100 flex items-center gap-1.5">
+            <i data-lucide="zap" class="w-4 h-4"></i> Quick Expense
+          </button>
+          <button data-tab="journal" class="nav-tab px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100 flex items-center gap-1.5">
+            <i data-lucide="book-open" class="w-4 h-4"></i> Journal
+          </button>
+          <button data-tab="accounts" class="nav-tab px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100 flex items-center gap-1.5">
+            <i data-lucide="folder-tree" class="w-4 h-4"></i> Accounts
+          </button>
+          <button data-tab="reports" class="nav-tab px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100 flex items-center gap-1.5">
+            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Statements
+          </button>
+          <button data-tab="settings" class="nav-tab px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100 flex items-center gap-1.5">
+            <i data-lucide="database" class="w-4 h-4"></i> Data
+          </button>
+        </nav>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2 shrink-0">
+          <div id="equation-badge" class="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200" title="Accounting Equation: Assets = Liabilities + Equity">
+            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>Books Balanced</span>
+          </div>
+          <button id="btn-open-journal-modal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Journal Entry</span>
+            <span class="sm:hidden">Entry</span>
+          </button>
+          <button id="btn-mobile-menu" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Toggle Menu">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Navigation Drawer -->
+      <div id="mobile-nav" class="hidden lg:hidden pb-3 pt-1 border-t border-slate-100 grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+        <button data-tab="dashboard" class="nav-tab active px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100 flex items-center gap-1.5">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+        </button>
+        <button data-tab="quick-entry" class="nav-tab px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100 flex items-center gap-1.5">
+          <i data-lucide="zap" class="w-4 h-4"></i> Quick Expense
+        </button>
+        <button data-tab="journal" class="nav-tab px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100 flex items-center gap-1.5">
+          <i data-lucide="book-open" class="w-4 h-4"></i> Journal
+        </button>
+        <button data-tab="accounts" class="nav-tab px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100 flex items-center gap-1.5">
+          <i data-lucide="folder-tree" class="w-4 h-4"></i> Accounts
+        </button>
+        <button data-tab="reports" class="nav-tab px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100 flex items-center gap-1.5">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> Statements
+        </button>
+        <button data-tab="settings" class="nav-tab px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100 flex items-center gap-1.5">
+          <i data-lucide="database" class="w-4 h-4"></i> Data
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+
+    <!-- VIEW: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-6">
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Assets</span>
+            <span class="p-1.5 rounded-lg bg-emerald-50 text-emerald-600"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-assets" class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">$0.00</p>
+          <p id="kpi-assets-sub" class="mt-1 text-xs text-slate-500">Cash &amp; bank accounts</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Liabilities</span>
+            <span class="p-1.5 rounded-lg bg-amber-50 text-amber-600"><i data-lucide="credit-card" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-liabilities" class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">$0.00</p>
+          <p class="mt-1 text-xs text-slate-500">Credit cards &amp; payables</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Net Worth (Equity)</span>
+            <span class="p-1.5 rounded-lg bg-indigo-50 text-indigo-600"><i data-lucide="landmark" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-net-worth" class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">$0.00</p>
+          <p class="mt-1 text-xs text-slate-500">Assets &minus; Liabilities</p>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Total Expenses</span>
+            <span class="p-1.5 rounded-lg bg-rose-50 text-rose-600"><i data-lucide="receipt" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpi-expenses" class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">$0.00</p>
+          <p id="kpi-net-income-sub" class="mt-1 text-xs text-slate-500">Net Income: $0.00</p>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm lg:col-span-2">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-sm font-semibold text-slate-900">Income vs. Expenses by Month</h2>
+              <p class="text-xs text-slate-500">Accrual/double-entry totals across posted journal entries</p>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart-monthly"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="mb-4">
+            <h2 class="text-sm font-semibold text-slate-900">Expense Breakdown</h2>
+            <p class="text-xs text-slate-500">Share by expense category</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="chart-expenses"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Journal Entries + Accounting Equation Proof -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm lg:col-span-2 overflow-hidden">
+          <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-slate-900">Recent Journal Entries</h2>
+            <button data-goto-tab="journal" class="text-xs font-medium text-indigo-600 hover:text-indigo-700">View all &rarr;</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm">
+              <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                <tr>
+                  <th class="px-5 py-2.5 font-medium">Date</th>
+                  <th class="px-5 py-2.5 font-medium">Memo / Payee</th>
+                  <th class="px-5 py-2.5 font-medium">Accounts</th>
+                  <th class="px-5 py-2.5 font-medium text-right">Amount</th>
+                </tr>
+              </thead>
+              <tbody id="dashboard-recent-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900 mb-1">Accounting Equation Check</h2>
+            <p class="text-xs text-slate-500 mb-4">Real-time double-entry integrity</p>
+            <div class="space-y-3 text-sm">
+              <div class="flex justify-between items-center py-2 border-b border-slate-100">
+                <span class="text-slate-600">Assets</span>
+                <span id="eq-assets" class="font-semibold tabular-nums text-slate-900">$0.00</span>
+              </div>
+              <div class="flex justify-between items-center py-2 border-b border-slate-100">
+                <span class="text-slate-600">Liabilities</span>
+                <span id="eq-liabilities" class="font-semibold tabular-nums text-slate-900">$0.00</span>
+              </div>
+              <div class="flex justify-between items-center py-2 border-b border-slate-100">
+                <span class="text-slate-600">Equity + Net Income</span>
+                <span id="eq-equity" class="font-semibold tabular-nums text-slate-900">$0.00</span>
+              </div>
+              <div class="flex justify-between items-center pt-1">
+                <span class="font-medium text-slate-700">Trial Balance (Dr = Cr)</span>
+                <span id="eq-trial-status" class="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700">Balanced</span>
+              </div>
+            </div>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-100 flex gap-2">
+            <button data-goto-tab="quick-entry" class="flex-1 px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium transition">Quick Expense</button>
+            <button data-goto-tab="reports" class="flex-1 px-3 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-medium transition">Statements</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW: QUICK EXPENSE / INCOME / TRANSFER -->
+    <section id="view-quick-entry" class="hidden max-w-4xl mx-auto space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Guided Double-Entry Recorder</h2>
+            <p class="text-xs text-slate-500">Enter a simple expense, income, or transfer and preview the exact Debit &amp; Credit legs.</p>
+          </div>
+          <div class="inline-flex rounded-lg bg-slate-100 p-1" role="group">
+            <button type="button" data-quick-mode="expense" class="quick-mode-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm">Expense</button>
+            <button type="button" data-quick-mode="income" class="quick-mode-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Income</button>
+            <button type="button" data-quick-mode="transfer" class="quick-mode-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Transfer / Pay Card</button>
+          </div>
+        </div>
+
+        <form id="quick-entry-form" class="p-6 space-y-5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+              <label for="qe-date" class="block text-xs font-medium text-slate-700 mb-1">Date</label>
+              <input id="qe-date" type="date" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="qe-amount" class="block text-xs font-medium text-slate-700 mb-1">Amount ($)</label>
+              <input id="qe-amount" type="number" step="0.01" min="0.01" placeholder="0.00" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="qe-ref" class="block text-xs font-medium text-slate-700 mb-1">Reference # (Optional)</label>
+              <input id="qe-ref" type="text" placeholder="e.g. INV-104" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <div>
+            <label for="qe-memo" class="block text-xs font-medium text-slate-700 mb-1">Payee / Description</label>
+            <input id="qe-memo" type="text" placeholder="e.g. Whole Foods Market — Weekly Groceries" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label id="qe-debit-label" for="qe-debit-account" class="block text-xs font-medium text-slate-700 mb-1">Expense Category (Debit)</label>
+              <select id="qe-debit-account" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            </div>
+            <div>
+              <label id="qe-credit-label" for="qe-credit-account" class="block text-xs font-medium text-slate-700 mb-1">Paid From (Credit)</label>
+              <select id="qe-credit-account" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+            </div>
+          </div>
+
+          <!-- Live Double-Entry Preview -->
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-4">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Double-Entry Journal Preview</span>
+              <span class="text-xs font-medium text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">Balanced (Dr = Cr)</span>
+            </div>
+            <div class="grid grid-cols-12 text-xs font-medium text-slate-500 pb-1.5 border-b border-slate-200">
+              <div class="col-span-6">Account</div>
+              <div class="col-span-3 text-right">Debit</div>
+              <div class="col-span-3 text-right">Credit</div>
+            </div>
+            <div id="qe-preview-rows" class="divide-y divide-slate-200/70 text-sm"></div>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 pt-2">
+            <button type="button" id="btn-qe-to-advanced" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium transition">Need Split Lines? Open Full Journal</button>
+            <button type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm transition">Post Transaction</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- VIEW: JOURNAL ENTRIES -->
+    <section id="view-journal" class="hidden space-y-4">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2.5 flex-1 min-w-[260px]">
+          <div class="relative flex-1 min-w-[200px] max-w-sm">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="journal-search" type="text" placeholder="Search memo, ref, or account..." class="w-full pl-9 pr-3 py-2 rounded-lg border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <select id="journal-filter-account" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">All Accounts</option>
+          </select>
+          <input id="journal-filter-month" type="month" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button id="btn-journal-clear-filters" class="px-2.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg">Reset</button>
+        </div>
+        <div class="text-xs text-slate-500 font-medium" id="journal-count-label">0 entries</div>
+      </div>
+
+      <div id="journal-list" class="space-y-3"></div>
+    </section>
+
+    <!-- VIEW: CHART OF ACCOUNTS -->
+    <section id="view-accounts" class="hidden space-y-5">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">Chart of Accounts</h2>
+          <p class="text-xs text-slate-500">Standard 5-category double-entry structure. Click any account to view its General Ledger.</p>
+        </div>
+        <button id="btn-open-account-modal" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm transition">
+          <i data-lucide="plus" class="w-4 h-4"></i> Add Account
+        </button>
+      </div>
+
+      <div id="accounts-container" class="space-y-6"></div>
+    </section>
+
+    <!-- VIEW: FINANCIAL STATEMENTS -->
+    <section id="view-reports" class="hidden space-y-5">
+      <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="inline-flex flex-wrap rounded-lg bg-slate-100 p-1 gap-1">
+          <button data-report="trial-balance" class="report-tab px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm">Trial Balance</button>
+          <button data-report="income-statement" class="report-tab px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Income Statement (P&amp;L)</button>
+          <button data-report="balance-sheet" class="report-tab px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Balance Sheet</button>
+          <button data-report="general-ledger" class="report-tab px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">Account Ledger</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <label class="text-slate-500 font-medium">From</label>
+          <input id="report-start-date" type="date" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+          <label class="text-slate-500 font-medium">To</label>
+          <input id="report-end-date" type="date" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
+          <button id="btn-report-clear-dates" class="px-2.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 font-medium">All Time</button>
+        </div>
+      </div>
+
+      <div id="report-content" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden"></div>
+    </section>
+
+    <!-- VIEW: DATA & SETTINGS -->
+    <section id="view-settings" class="hidden max-w-3xl mx-auto space-y-5">
+      <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-5">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">Data Management &amp; Portability</h2>
+          <p class="text-xs text-slate-500 mt-0.5">All ledger data is stored locally in your browser. Export backups anytime.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button id="btn-export-json" class="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-slate-300 hover:bg-slate-50 text-sm font-medium text-slate-700 transition">
+            <i data-lucide="download" class="w-4 h-4"></i> Export Full Backup (JSON)
+          </button>
+          <button id="btn-export-csv" class="flex items-center justify-center gap-2 px-4 py-3 rounded-lg border border-slate-300 hover:bg-slate-50 text-sm font-medium text-slate-700 transition">
+            <i data-lucide="file-text" class="w-4 h-4"></i> Export Journal Lines (CSV)
+          </button>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100">
+          <label class="block text-sm font-medium text-slate-800 mb-2">Import JSON Backup</label>
+          <div class="flex flex-wrap items-center gap-3">
+            <input id="input-import-json" type="file" accept=".json,application/json" class="text-sm text-slate-600 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100" />
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-medium text-slate-800">Sample Data &amp; Reset</h3>
+            <p class="text-xs text-slate-500">Restore the demo ledger or start completely fresh with an empty journal.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btn-load-sample" class="px-3.5 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">Restore Demo Data</button>
+            <button id="btn-clear-data" class="px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold transition">Clear Entries</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: JOURNAL ENTRY COMPOSER -->
+  <div id="journal-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="jm-title" class="text-base font-semibold text-slate-900">New Journal Entry</h3>
+          <p class="text-xs text-slate-500">Total Debits must equal Total Credits before posting.</p>
+        </div>
+        <button id="btn-close-journal-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="journal-modal-form" class="flex-1 overflow-y-auto p-6 space-y-4">
+        <input type="hidden" id="jm-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label for="jm-date" class="block text-xs font-medium text-slate-700 mb-1">Date</label>
+            <input id="jm-date" type="date" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="sm:col-span-2">
+            <label for="jm-memo" class="block text-xs font-medium text-slate-700 mb-1">Memo / Description</label>
+            <input id="jm-memo" type="text" placeholder="e.g. Bi-weekly Paycheck with Tax Withholding" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="jm-ref" class="block text-xs font-medium text-slate-700 mb-1">Reference / Check # (Optional)</label>
+          <input id="jm-ref" type="text" placeholder="e.g. JE-2026-014" class="w-full sm:w-1/2 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <!-- Lines Table -->
+        <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <div class="bg-slate-50 px-3 py-2 grid grid-cols-12 gap-2 text-xs font-semibold text-slate-600 border-b border-slate-200">
+            <div class="col-span-5">Account</div>
+            <div class="col-span-2">Line Note</div>
+            <div class="col-span-2 text-right">Debit ($)</div>
+            <div class="col-span-2 text-right">Credit ($)</div>
+            <div class="col-span-1"></div>
+          </div>
+          <div id="jm-lines" class="divide-y divide-slate-100"></div>
+          <div class="bg-slate-50 px-3 py-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200">
+            <div class="flex items-center gap-2">
+              <button type="button" id="btn-add-jm-line" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-white border border-slate-300 hover:bg-slate-50 text-xs font-medium text-slate-700">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i> Add Line
+              </button>
+              <button type="button" id="btn-auto-balance" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-50 border border-indigo-200 hover:bg-indigo-100 text-xs font-medium text-indigo-700">
+                <i data-lucide="scale" class="w-3.5 h-3.5"></i> Auto-Balance Last Line
+              </button>
+            </div>
+            <div class="flex items-center gap-4 text-xs font-semibold tabular-nums">
+              <span>Dr: <span id="jm-total-debit">$0.00</span></span>
+              <span>Cr: <span id="jm-total-credit">$0.00</span></span>
+              <span id="jm-balance-pill" class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">Enter amounts</span>
+            </div>
+          </div>
+        </div>
+
+        <p id="jm-error" class="hidden text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-journal-modal" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium">Cancel</button>
+          <button type="submit" id="btn-submit-journal-modal" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">Post Journal Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD / EDIT ACCOUNT -->
+  <div id="account-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="am-title" class="text-base font-semibold text-slate-900">New Account</h3>
+        <button id="btn-close-account-modal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <form id="account-modal-form" class="p-6 space-y-4">
+        <input type="hidden" id="am-id" />
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label for="am-code" class="block text-xs font-medium text-slate-700 mb-1">Code</label>
+            <input id="am-code" type="text" placeholder="5250" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="col-span-2">
+            <label for="am-type" class="block text-xs font-medium text-slate-700 mb-1">Category</label>
+            <select id="am-type" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Asset">Asset (Normal: Debit)</option>
+              <option value="Liability">Liability (Normal: Credit)</option>
+              <option value="Equity">Equity (Normal: Credit)</option>
+              <option value="Income">Income (Normal: Credit)</option>
+              <option value="Expense">Expense (Normal: Debit)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label for="am-name" class="block text-xs font-medium text-slate-700 mb-1">Account Name</label>
+          <input id="am-name" type="text" placeholder="e.g. Cloud Hosting" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label for="am-desc" class="block text-xs font-medium text-slate-700 mb-1">Description (Optional)</label>
+          <input id="am-desc" type="text" placeholder="Brief purpose of this account" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" id="btn-cancel-account-modal" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium shadow-sm">Save Account</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMATION DIALOG (Replaces window.confirm) -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-sm p-6 space-y-4">
+      <h3 id="cm-title" class="text-base font-semibold text-slate-900">Confirm Action</h3>
+      <p id="cm-message" class="text-sm text-slate-600"></p>
+      <div class="flex justify-end gap-2 pt-2">
+        <button id="cm-cancel" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium">Cancel</button>
+        <button id="cm-confirm" class="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg bg-slate-900 text-white text-sm font-medium flex items-center gap-2 transition-all">
+    <span id="toast-msg"></span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'equilibrium_double_entry_v1';
+
+      const ACCOUNT_TYPES = ['Asset', 'Liability', 'Equity', 'Income', 'Expense'];
+      const DEBIT_NORMAL_TYPES = new Set(['Asset', 'Expense']);
+
+      const TYPE_BADGE = {
+        Asset: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        Liability: 'bg-amber-50 text-amber-700 border-amber-200',
+        Equity: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        Income: 'bg-sky-50 text-sky-700 border-sky-200',
+        Expense: 'bg-rose-50 text-rose-700 border-rose-200'
+      };
+
+      function getDefaultData() {
+        return {
+          accounts: [
+            { id: 'acc_1010', code: '1010', name: 'Checking Account', type: 'Asset', desc: 'Primary everyday checking' },
+            { id: 'acc_1020', code: '1020', name: 'High-Yield Savings', type: 'Asset', desc: 'Emergency & reserve fund' },
+            { id: 'acc_2010', code: '2010', name: 'Rewards Credit Card', type: 'Liability', desc: 'Monthly statement balance' },
+            { id: 'acc_3010', code: '3010', name: 'Opening Balance Equity', type: 'Equity', desc: 'Initial net worth baseline' },
+            { id: 'acc_4010', code: '4010', name: 'Salary & Wages', type: 'Income', desc: 'Regular employment income' },
+            { id: 'acc_4020', code: '4020', name: 'Freelance & Consulting', type: 'Income', desc: 'Side project revenue' },
+            { id: 'acc_5010', code: '5010', name: 'Housing & Rent', type: 'Expense', desc: 'Monthly rent & home' },
+            { id: 'acc_5020', code: '5020', name: 'Groceries', type: 'Expense', desc: 'Supermarkets & food staples' },
+            { id: 'acc_5030', code: '5030', name: 'Dining & Coffee', type: 'Expense', desc: 'Restaurants & cafes' },
+            { id: 'acc_5040', code: '5040', name: 'Utilities & Internet', type: 'Expense', desc: 'Electric, water, fiber' },
+            { id: 'acc_5050', code: '5050', name: 'Software & Subscriptions', type: 'Expense', desc: 'Cloud apps & memberships' },
+            { id: 'acc_5060', code: '5060', name: 'Transit & Travel', type: 'Expense', desc: 'Fuel, transit pass, rideshare' },
+            { id: 'acc_5070', code: '5070', name: 'Payroll Taxes', type: 'Expense', desc: 'Income tax withholdings' }
+          ],
+          entries: [
+            {
+              id: 'je_1',
+              date: '2026-10-01',
+              memo: 'Opening Account Balances',
+              ref: 'OB-2026',
+              lines: [
+                { accountId: 'acc_1010', debit: 580000, credit: 0, note: 'Checking opening' },
+                { accountId: 'acc_1020', debit: 1200000, credit: 0, note: 'Savings opening' },
+                { accountId: 'acc_2010', debit: 0, credit: 62000, note: 'Starting card balance' },
+                { accountId: 'acc_3010', debit: 0, credit: 1718000, note: 'Net opening equity' }
+              ]
+            },
+            {
+              id: 'je_2',
+              date: '2026-10-05',
+              memo: 'October Apartment Rent',
+              ref: 'ACH-1005',
+              lines: [
+                { accountId: 'acc_5010', debit: 185000, credit: 0, note: 'October rent' },
+                { accountId: 'acc_1010', debit: 0, credit: 185000, note: 'Paid from checking' }
+              ]
+            },
+            {
+              id: 'je_3',
+              date: '2026-10-15',
+              memo: 'Bi-Weekly Paycheck (Split w/ Tax)',
+              ref: 'PAY-1015',
+              lines: [
+                { accountId: 'acc_1010', debit: 265000, credit: 0, note: 'Net deposit' },
+                { accountId: 'acc_5070', debit: 65000, credit: 0, note: 'Tax withheld' },
+                { accountId: 'acc_4010', debit: 0, credit: 330000, note: 'Gross salary' }
+              ]
+            },
+            {
+              id: 'je_4',
+              date: '2026-10-20',
+              memo: 'Whole Foods & Household Run',
+              ref: 'CC-4412',
+              lines: [
+                { accountId: 'acc_5020', debit: 14250, credit: 0, note: 'Weekly groceries' },
+                { accountId: 'acc_2010', debit: 0, credit: 14250, note: 'Charged to credit card' }
+              ]
+            },
+            {
+              id: 'je_5',
+              date: '2026-11-01',
+              memo: 'November Apartment Rent',
+              ref: 'ACH-1101',
+              lines: [
+                { accountId: 'acc_5010', debit: 185000, credit: 0, note: 'November rent' },
+                { accountId: 'acc_1010', debit: 0, credit: 185000, note: 'Paid from checking' }
+              ]
+            },
+            {
+              id: 'je_6',
+              date: '2026-11-04',
+              memo: 'Pay Off Credit Card Statement',
+              ref: 'XFER-1104',
+              lines: [
+                { accountId: 'acc_2010', debit: 62000, credit: 0, note: 'Reduce card balance' },
+                { accountId: 'acc_1010', debit: 0, credit: 62000, note: 'Checking transfer' }
+              ]
+            },
+            {
+              id: 'je_7',
+              date: '2026-11-10',
+              memo: 'Fiber Internet & Electric Bill',
+              ref: 'UTIL-1110',
+              lines: [
+                { accountId: 'acc_5040', debit: 13840, credit: 0, note: 'Monthly utilities' },
+                { accountId: 'acc_1010', debit: 0, credit: 13840, note: 'Auto-debit' }
+              ]
+            },
+            {
+              id: 'je_8',
+              date: '2026-11-15',
+              memo: 'Bi-Weekly Paycheck (Split w/ Tax)',
+              ref: 'PAY-1115',
+              lines: [
+                { accountId: 'acc_1010', debit: 265000, credit: 0, note: 'Net deposit' },
+                { accountId: 'acc_5070', debit: 65000, credit: 0, note: 'Tax withheld' },
+                { accountId: 'acc_4010', debit: 0, credit: 330000, note: 'Gross salary' }
+              ]
+            },
+            {
+              id: 'je_9',
+              date: '2026-11-18',
+              memo: 'Design Consulting Milestone',
+              ref: 'INV-209',
+              lines: [
+                { accountId: 'acc_1020', debit: 95000, credit: 0, note: 'Deposited to savings' },
+                { accountId: 'acc_4020', debit: 0, credit: 95000, note: 'Client invoice paid' }
+              ]
+            },
+            {
+              id: 'je_10',
+              date: '2026-11-22',
+              memo: 'Trader Joe’s & Local Roasters',
+              ref: 'CC-4890',
+              lines: [
+                { accountId: 'acc_5020', debit: 9875, credit: 0, note: 'Groceries' },
+                { accountId: 'acc_5030', debit: 2450, credit: 0, note: 'Coffee beans & latte' },
+                { accountId: 'acc_2010', debit: 0, credit: 12325, note: 'Rewards card' }
+              ]
+            },
+            {
+              id: 'je_11',
+              date: '2026-11-25',
+              memo: 'Cloud Storage & Productivity Suite',
+              ref: 'SUB-1125',
+              lines: [
+                { accountId: 'acc_5050', debit: 3499, credit: 0, note: 'Monthly SaaS' },
+                { accountId: 'acc_2010', debit: 0, credit: 3499, note: 'Rewards card' }
+              ]
+            },
+            {
+              id: 'je_12',
+              date: '2026-11-28',
+              memo: 'Monthly Transit Pass & Rideshare',
+              ref: 'TRN-1128',
+              lines: [
+                { accountId: 'acc_5060', debit: 12800, credit: 0, note: 'Transit pass' },
+                { accountId: 'acc_1010', debit: 0, credit: 12800, note: 'Debit card' }
+              ]
+            }
+          ]
+        };
+      }
+
+      // Application State
+      let state = {
+        accounts: [],
+        entries: [],
+        activeTab: 'dashboard',
+        quickMode: 'expense',
+        reportTab: 'trial-balance',
+        selectedLedgerAccountId: '',
+        reportStartDate: '',
+        reportEndDate: ''
+      };
+
+      let monthlyChartInstance = null;
+      let expenseChartInstance = null;
+      let confirmCallback = null;
+
+      // Persistence
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed.accounts) && Array.isArray(parsed.entries)) {
+              state.accounts = parsed.accounts;
+              state.entries = parsed.entries;
+              return;
+            }
+          }
+        } catch (e) {
+          // Ignore storage errors in restricted environments
+        }
+        const def = getDefaultData();
+        state.accounts = def.accounts;
+        state.entries = def.entries;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            accounts: state.accounts,
+            entries: state.entries
+          }));
+        } catch (e) {
+          // Ignore storage errors
+        }
+      }
+
+      // Formatting & Helpers
+      function centsToDollars(cents) {
+        const sign = cents < 0 ? '-' : '';
+        const abs = Math.abs(cents);
+        return sign + '$' + (abs / 100).toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function dollarsToCents(val) {
+        const num = parseFloat(val);
+        if (!Number.isFinite(num) || num <= 0) return 0;
+        return Math.round(num * 100);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function todayISO() {
+        const d = new Date();
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        const msgEl = document.getElementById('toast-msg');
+        msgEl.textContent = msg;
+        el.classList.remove('hidden');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.add('hidden'), 2800);
+      }
+
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('cm-title').textContent = title;
+        document.getElementById('cm-message').textContent = message;
+        confirmCallback = onConfirm;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+      }
+
+      function getAccountMap() {
+        const map = {};
+        state.accounts.forEach(a => { map[a.id] = a; });
+        return map;
+      }
+
+      // Core Accounting Engine
+      function filterEntriesByDate(entries, startDate, endDate) {
+        return entries.filter(e => {
+          if (startDate && e.date < startDate) return false;
+          if (endDate && e.date > endDate) return false;
+          return true;
+        });
+      }
+
+      function computeAccountBalances(startDate = '', endDate = '') {
+        const filtered = filterEntriesByDate(state.entries, startDate, endDate);
+        const totals = {};
+        state.accounts.forEach(a => {
+          totals[a.id] = { debit: 0, credit: 0, balance: 0 };
+        });
+
+        filtered.forEach(entry => {
+          entry.lines.forEach(line => {
+            if (!totals[line.accountId]) {
+              totals[line.accountId] = { debit: 0, credit: 0, balance: 0 };
+            }
+            totals[line.accountId].debit += line.debit || 0;
+            totals[line.accountId].credit += line.credit || 0;
+          });
+        });
+
+        state.accounts.forEach(acc => {
+          const t = totals[acc.id];
+          if (DEBIT_NORMAL_TYPES.has(acc.type)) {
+            t.balance = t.debit - t.credit;
+          } else {
+            t.balance = t.credit - t.debit;
+          }
+        });
+
+        return totals;
+      }
+
+      function computeSummaryTotals(startDate = '', endDate = '') {
+        const balances = computeAccountBalances(startDate, endDate);
+        const byType = { Asset: 0, Liability: 0, Equity: 0, Income: 0, Expense: 0 };
+        let totalDebits = 0;
+        let totalCredits = 0;
+
+        state.accounts.forEach(acc => {
+          const t = balances[acc.id] || { debit: 0, credit: 0, balance: 0 };
+          byType[acc.type] += t.balance;
+          totalDebits += t.debit;
+          totalCredits += t.credit;
+        });
+
+        const netIncome = byType.Income - byType.Expense;
+        const totalEquityWithIncome = byType.Equity + netIncome;
+        const netWorth = byType.Asset - byType.Liability;
+        const equationBalanced = byType.Asset === (byType.Liability + totalEquityWithIncome);
+        const trialBalanced = totalDebits === totalCredits;
+
+        return {
+          balances,
+          byType,
+          netIncome,
+          totalEquityWithIncome,
+          netWorth,
+          totalDebits,
+          totalCredits,
+          equationBalanced,
+          trialBalanced
+        };
+      }
+
+      // Navigation
+      function switchTab(tab) {
+        state.activeTab = tab;
+        const sections = ['dashboard', 'quick-entry', 'journal', 'accounts', 'reports', 'settings'];
+        sections.forEach(s => {
+          const el = document.getElementById('view-' + s);
+          if (el) el.classList.toggle('hidden', s !== tab);
+        });
+
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.tab === tab);
+        });
+
+        document.getElementById('mobile-nav').classList.add('hidden');
+
+        if (tab === 'dashboard') renderDashboard();
+        if (tab === 'quick-entry') renderQuickEntryOptions();
+        if (tab === 'journal') renderJournal();
+        if (tab === 'accounts') renderAccounts();
+        if (tab === 'reports') renderReports();
+        if (window.lucide) lucide.createIcons();
+      }
+
+      // Render Header Equation Badge
+      function updateEquationBadge() {
+        const summary = computeSummaryTotals();
+        const badge = document.getElementById('equation-badge');
+        if (summary.trialBalanced && summary.equationBalanced) {
+          badge.className = 'hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200';
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Books Balanced</span>';
+        } else {
+          badge.className = 'hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-rose-50 text-rose-700 border border-rose-200';
+          badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>Out of Balance</span>';
+        }
+      }
+
+      // Render Dashboard
+      function renderDashboard() {
+        const summary = computeSummaryTotals();
+        const accMap = getAccountMap();
+
+        document.getElementById('kpi-assets').textContent = centsToDollars(summary.byType.Asset);
+        document.getElementById('kpi-liabilities').textContent = centsToDollars(summary.byType.Liability);
+        document.getElementById('kpi-net-worth').textContent = centsToDollars(summary.netWorth);
+        document.getElementById('kpi-expenses').textContent = centsToDollars(summary.byType.Expense);
+        document.getElementById('kpi-net-income-sub').textContent =
+          `Net Income: ${centsToDollars(summary.netIncome)}`;
+
+        document.getElementById('eq-assets').textContent = centsToDollars(summary.byType.Asset);
+        document.getElementById('eq-liabilities').textContent = centsToDollars(summary.byType.Liability);
+        document.getElementById('eq-equity').textContent = centsToDollars(summary.totalEquityWithIncome);
+
+        const eqStatus = document.getElementById('eq-trial-status');
+        if (summary.trialBalanced && summary.equationBalanced) {
+          eqStatus.className = 'px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700';
+          eqStatus.textContent = 'Balanced';
+        } else {
+          eqStatus.className = 'px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-50 text-rose-700';
+          eqStatus.textContent = 'Mismatch';
+        }
+
+        // Recent Entries
+        const recentBody = document.getElementById('dashboard-recent-body');
+        const sorted = [...state.entries].sort((a, b) => b.date.localeCompare(a.date));
+        const top5 = sorted.slice(0, 6);
+
+        if (top5.length === 0) {
+          recentBody.innerHTML = '<tr><td colspan="4" class="px-5 py-8 text-center text-slate-400 text-sm">No journal entries yet.</td></tr>';
+        } else {
+          recentBody.innerHTML = top5.map(e => {
+            const total = e.lines.reduce((s, l) => s + (l.debit || 0), 0);
+            const accNames = [...new Set(e.lines.map(l => accMap[l.accountId]?.name || 'Unknown'))].slice(0, 3).join(', ');
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="px-5 py-3 text-xs text-slate-500 tabular-nums whitespace-nowrap">${escapeHtml(e.date)}</td>
+                <td class="px-5 py-3 font-medium text-slate-800">${escapeHtml(e.memo)}</td>
+                <td class="px-5 py-3 text-xs text-slate-500 truncate max-w-[200px]">${escapeHtml(accNames)}</td>
+                <td class="px-5 py-3 text-right font-semibold tabular-nums text-slate-900">${centsToDollars(total)}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        renderCharts(summary.balances);
+      }
+
+      function renderCharts(balances) {
+        const accMap = getAccountMap();
+        // Monthly Income vs Expense
+        const monthlyMap = {};
+        state.entries.forEach(e => {
+          const ym = e.date.slice(0, 7);
+          if (!monthlyMap[ym]) monthlyMap[ym] = { income: 0, expense: 0 };
+          e.lines.forEach(l => {
+            const acc = accMap[l.accountId];
+            if (!acc) return;
+            if (acc.type === 'Income') {
+              monthlyMap[ym].income += (l.credit || 0) - (l.debit || 0);
+            } else if (acc.type === 'Expense') {
+              monthlyMap[ym].expense += (l.debit || 0) - (l.credit || 0);
+            }
+          });
+        });
+
+        const months = Object.keys(monthlyMap).sort();
+        const incomeData = months.map(m => +(monthlyMap[m].income / 100).toFixed(2));
+        const expenseData = months.map(m => +(monthlyMap[m].expense / 100).toFixed(2));
+
+        const ctxMonthly = document.getElementById('chart-monthly');
+        if (monthlyChartInstance) monthlyChartInstance.destroy();
+        if (typeof Chart !== 'undefined' && ctxMonthly) {
+          monthlyChartInstance = new Chart(ctxMonthly, {
+            type: 'bar',
+            data: {
+              labels: months.length ? months : ['No Data'],
+              datasets: [
+                {
+                  label: 'Income',
+                  data: months.length ? incomeData : [0],
+                  backgroundColor: '#4f46e5',
+                  borderRadius: 6
+                },
+                {
+                  label: 'Expenses',
+                  data: months.length ? expenseData : [0],
+                  backgroundColor: '#f43f5e',
+                  borderRadius: 6
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'top', labels: { boxWidth: 12, font: { size: 12 } } }
+              },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: {
+                    callback: val => '$' + Number(val).toLocaleString()
+                  }
+                }
+              }
+            }
+          });
+        }
+
+        // Expense Breakdown Doughnut
+        const expAccounts = state.accounts
+          .filter(a => a.type === 'Expense')
+          .map(a => ({ name: a.name, val: (balances[a.id]?.balance || 0) / 100 }))
+          .filter(x => x.val > 0)
+          .sort((a, b) => b.val - a.val);
+
+        const ctxExp = document.getElementById('chart-expenses');
+        if (expenseChartInstance) expenseChartInstance.destroy();
+        if (typeof Chart !== 'undefined' && ctxExp) {
+          const palette = ['#4f46e5', '#f43f5e', '#f59e0b', '#10b981', '#0ea5e9', '#8b5cf6', '#ec4899'];
+          expenseChartInstance = new Chart(ctxExp, {
+            type: 'doughnut',
+            data: {
+              labels: expAccounts.length ? expAccounts.map(x => x.name) : ['No Expenses'],
+              datasets: [{
+                data: expAccounts.length ? expAccounts.map(x => +x.val.toFixed(2)) : [1],
+                backgroundColor: expAccounts.length ? expAccounts.map((_, i) => palette[i % palette.length]) : ['#e2e8f0'],
+                borderWidth: 2,
+                borderColor: '#ffffff'
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              cutout: '64%',
+              plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } }
+              }
+            }
+          });
+        }
+      }
+
+      // Quick Entry
+      function renderQuickEntryOptions() {
+        const debitSelect = document.getElementById('qe-debit-account');
+        const creditSelect = document.getElementById('qe-credit-account');
+        const debitLabel = document.getElementById('qe-debit-label');
+        const creditLabel = document.getElementById('qe-credit-label');
+
+        const sortedAccounts = [...state.accounts].sort((a, b) => a.code.localeCompare(b.code));
+        const makeOpts = list => list.map(a => `<option value="${a.id}">${escapeHtml(a.code)} · ${escapeHtml(a.name)} (${a.type})</option>`).join('');
+
+        if (state.quickMode === 'expense') {
+          debitLabel.textContent = 'Expense Category (Debit)';
+          creditLabel.textContent = 'Paid From (Credit)';
+          debitSelect.innerHTML = makeOpts(sortedAccounts.filter(a => a.type === 'Expense'));
+          creditSelect.innerHTML = makeOpts(sortedAccounts.filter(a => a.type === 'Asset' || a.type === 'Liability'));
+        } else if (state.quickMode === 'income') {
+          debitLabel.textContent = 'Deposited Into (Debit)';
+          creditLabel.textContent = 'Income Source (Credit)';
+          debitSelect.innerHTML = makeOpts(sortedAccounts.filter(a => a.type === 'Asset'));
+          creditSelect.innerHTML = makeOpts(sortedAccounts.filter(a => a.type === 'Income'));
+        } else {
+          debitLabel.textContent = 'To Account / Card Paid (Debit)';
+          creditLabel.textContent = 'From Account (Credit)';
+          debitSelect.innerHTML = makeOpts(sortedAccounts.filter(a => a.type === 'Asset' || a.type === 'Liability'));
+          creditSelect.innerHTML = makeOpts(sortedAccounts.filter(a => a.type === 'Asset' || a.type === 'Liability'));
+        }
+
+        const dateInput = document.getElementById('qe-date');
+        if (!dateInput.value) dateInput.value = todayISO();
+
+        updateQuickEntryPreview();
+      }
+
+      function updateQuickEntryPreview() {
+        const accMap = getAccountMap();
+        const debitId = document.getElementById('qe-debit-account').value;
+        const creditId = document.getElementById('qe-credit-account').value;
+        const cents = dollarsToCents(document.getElementById('qe-amount').value);
+        const amountStr = centsToDollars(cents);
+
+        const debitAcc = accMap[debitId];
+        const creditAcc = accMap[creditId];
+
+        const container = document.getElementById('qe-preview-rows');
+        container.innerHTML = `
+          <div class="grid grid-cols-12 py-2 items-center">
+            <div class="col-span-6 font-medium text-slate-800">${debitAcc ? escapeHtml(debitAcc.code + ' · ' + debitAcc.name) : 'Select Debit Account'}</div>
+            <div class="col-span-3 text-right tabular-nums font-semibold text-indigo-700">${amountStr}</div>
+            <div class="col-span-3 text-right tabular-nums text-slate-400">&mdash;</div>
+          </div>
+          <div class="grid grid-cols-12 py-2 items-center">
+            <div class="col-span-6 font-medium text-slate-800 pl-4">${creditAcc ? escapeHtml(creditAcc.code + ' · ' + creditAcc.name) : 'Select Credit Account'}</div>
+            <div class="col-span-3 text-right tabular-nums text-slate-400">&mdash;</div>
+            <div class="col-span-3 text-right tabular-nums font-semibold text-emerald-700">${amountStr}</div>
+          </div>
+        `;
+      }
+
+      // Journal Register
+      function renderJournal() {
+        const accMap = getAccountMap();
+        const search = document.getElementById('journal-search').value.trim().toLowerCase();
+        const filterAcc = document.getElementById('journal-filter-account').value;
+        const filterMonth = document.getElementById('journal-filter-month').value;
+
+        // Populate account filter dropdown preserving selection
+        const accSelect = document.getElementById('journal-filter-account');
+        const currentVal = accSelect.value;
+        const sortedAccs = [...state.accounts].sort((a, b) => a.code.localeCompare(b.code));
+        accSelect.innerHTML = '<option value="">All Accounts</option>' +
+          sortedAccs.map(a => `<option value="${a.id}">${escapeHtml(a.code)} · ${escapeHtml(a.name)}</option>`).join('');
+        accSelect.value = currentVal;
+
+        const filtered = [...state.entries]
+          .sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id))
+          .filter(e => {
+            if (filterMonth && !e.date.startsWith(filterMonth)) return false;
+            if (filterAcc && !e.lines.some(l => l.accountId === filterAcc)) return false;
+            if (search) {
+              const hay = [
+                e.memo,
+                e.ref,
+                e.date,
+                ...e.lines.map(l => (accMap[l.accountId]?.name || '') + ' ' + (accMap[l.accountId]?.code || '') + ' ' + (l.note || ''))
+              ].join(' ').toLowerCase();
+              if (!hay.includes(search)) return false;
+            }
+            return true;
+          });
+
+        document.getElementById('journal-count-label').textContent = `${filtered.length} ${filtered.length === 1 ? 'entry' : 'entries'}`;
+
+        const listEl = document.getElementById('journal-list');
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div class="bg-white rounded-xl border border-slate-200 p-10 text-center text-slate-400 text-sm">No matching journal entries found.</div>';
+          return;
+        }
+
+        listEl.innerHTML = filtered.map(entry => {
+          const totalDebit = entry.lines.reduce((s, l) => s + (l.debit || 0), 0);
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-3 bg-slate-50/70 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <span class="px-2 py-0.5 rounded bg-slate-200/70 text-slate-700 text-xs font-semibold tabular-nums">${escapeHtml(entry.date)}</span>
+                  <span class="font-semibold text-sm text-slate-900">${escapeHtml(entry.memo)}</span>
+                  ${entry.ref ? `<span class="text-xs text-slate-500 font-mono">#${escapeHtml(entry.ref)}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-semibold text-slate-700 tabular-nums mr-2">${centsToDollars(totalDebit)}</span>
+                  <button data-edit-entry="${entry.id}" class="px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:bg-slate-200/60 transition">Edit</button>
+                  <button data-delete-entry="${entry.id}" class="px-2.5 py-1 rounded-md text-xs font-medium text-rose-600 hover:bg-rose-50 transition">Delete</button>
+                </div>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                  <tbody class="divide-y divide-slate-100">
+                    ${entry.lines.map(line => {
+                      const acc = accMap[line.accountId];
+                      const isCredit = (line.credit || 0) > 0;
+                      return `
+                        <tr>
+                          <td class="px-5 py-2 ${isCredit ? 'pl-10' : ''} text-slate-800">
+                            <span class="font-mono text-xs text-slate-400 mr-1.5">${acc ? escapeHtml(acc.code) : '????'}</span>
+                            <span class="font-medium">${acc ? escapeHtml(acc.name) : 'Deleted Account'}</span>
+                            ${line.note ? `<span class="ml-2 text-xs text-slate-400">&mdash; ${escapeHtml(line.note)}</span>` : ''}
+                          </td>
+                          <td class="px-5 py-2 text-right tabular-nums w-32 font-medium text-slate-900">${line.debit ? centsToDollars(line.debit) : ''}</td>
+                          <td class="px-5 py-2 text-right tabular-nums w-32 font-medium text-slate-900">${line.credit ? centsToDollars(line.credit) : ''}</td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Chart of Accounts
+      function renderAccounts() {
+        const balances = computeAccountBalances();
+        const container = document.getElementById('accounts-container');
+
+        container.innerHTML = ACCOUNT_TYPES.map(type => {
+          const accs = state.accounts
+            .filter(a => a.type === type)
+            .sort((a, b) => a.code.localeCompare(b.code));
+          const typeTotal = accs.reduce((s, a) => s + (balances[a.id]?.balance || 0), 0);
+          const normal = DEBIT_NORMAL_TYPES.has(type) ? 'Debit' : 'Credit';
+
+          return `
+            <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <div class="px-5 py-3.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold border ${TYPE_BADGE[type]}">${type}</span>
+                  <span class="text-xs text-slate-500">Normal Balance: <strong>${normal}</strong></span>
+                </div>
+                <span class="text-sm font-bold text-slate-900 tabular-nums">${centsToDollars(typeTotal)}</span>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm">
+                  <thead class="text-xs uppercase text-slate-400 border-b border-slate-100">
+                    <tr>
+                      <th class="px-5 py-2 font-medium w-24">Code</th>
+                      <th class="px-5 py-2 font-medium">Account Name</th>
+                      <th class="px-5 py-2 font-medium hidden sm:table-cell">Description</th>
+                      <th class="px-5 py-2 font-medium text-right">Balance</th>
+                      <th class="px-5 py-2 font-medium text-right w-36">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-100">
+                    ${accs.length === 0 ? '<tr><td colspan="5" class="px-5 py-4 text-xs text-slate-400">No accounts in this category.</td></tr>' : accs.map(acc => {
+                      const bal = balances[acc.id]?.balance || 0;
+                      return `
+                        <tr class="hover:bg-slate-50">
+                          <td class="px-5 py-3 font-mono text-xs text-slate-500">${escapeHtml(acc.code)}</td>
+                          <td class="px-5 py-3 font-medium text-slate-900">
+                            <button data-ledger-account="${acc.id}" class="hover:text-indigo-600 text-left font-medium">${escapeHtml(acc.name)}</button>
+                          </td>
+                          <td class="px-5 py-3 text-xs text-slate-500 hidden sm:table-cell">${escapeHtml(acc.desc)}</td>
+                          <td class="px-5 py-3 text-right font-semibold tabular-nums ${bal < 0 ? 'text-rose-600' : 'text-slate-900'}">${centsToDollars(bal)}</td>
+                          <td class="px-5 py-3 text-right space-x-1">
+                            <button data-ledger-account="${acc.id}" class="px-2 py-1 rounded text-xs font-medium text-indigo-600 hover:bg-indigo-50">Ledger</button>
+                            <button data-edit-account="${acc.id}" class="px-2 py-1 rounded text-xs font-medium text-slate-600 hover:bg-slate-100">Edit</button>
+                          </td>
+                        </tr>
+                      `;
+                    }).join('')}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // Financial Statements
+      function renderReports() {
+        document.querySelectorAll('.report-tab').forEach(btn => {
+          const active = btn.dataset.report === state.reportTab;
+          btn.className = active
+            ? 'report-tab px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm'
+            : 'report-tab px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900';
+        });
+
+        const startDate = state.reportStartDate;
+        const endDate = state.reportEndDate;
+        const container = document.getElementById('report-content');
+
+        if (state.reportTab === 'trial-balance') {
+          const summary = computeSummaryTotals(startDate, endDate);
+          const sortedAccs = [...state.accounts].sort((a, b) => a.code.localeCompare(b.code));
+          let tbDebitTotal = 0;
+          let tbCreditTotal = 0;
+
+          const rowsHtml = sortedAccs.map(acc => {
+            const bal = summary.balances[acc.id]?.balance || 0;
+            if (bal === 0 && (summary.balances[acc.id]?.debit || 0) === 0 && (summary.balances[acc.id]?.credit || 0) === 0) {
+              return '';
+            }
+            let dr = 0;
+            let cr = 0;
+            if (DEBIT_NORMAL_TYPES.has(acc.type)) {
+              if (bal >= 0) dr = bal; else cr = -bal;
+            } else {
+              if (bal >= 0) cr = bal; else dr = -bal;
+            }
+            tbDebitTotal += dr;
+            tbCreditTotal += cr;
+
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="px-5 py-2.5 font-mono text-xs text-slate-500">${escapeHtml(acc.code)}</td>
+                <td class="px-5 py-2.5 font-medium text-slate-800">${escapeHtml(acc.name)}</td>
+                <td class="px-5 py-2.5 text-xs text-slate-500">${acc.type}</td>
+                <td class="px-5 py-2.5 text-right tabular-nums">${dr ? centsToDollars(dr) : '&mdash;'}</td>
+                <td class="px-5 py-2.5 text-right tabular-nums">${cr ? centsToDollars(cr) : '&mdash;'}</td>
+              </tr>
+            `;
+          }).join('');
+
+          const balanced = tbDebitTotal === tbCreditTotal;
+          container.innerHTML = `
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">Trial Balance</h3>
+                <p class="text-xs text-slate-500">Verifies that total debit balances equal total credit balances</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${balanced ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}">
+                ${balanced ? 'Debits = Credits ✓' : 'Out of Balance'}
+              </span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th class="px-5 py-2.5">Code</th>
+                    <th class="px-5 py-2.5">Account</th>
+                    <th class="px-5 py-2.5">Type</th>
+                    <th class="px-5 py-2.5 text-right">Debit</th>
+                    <th class="px-5 py-2.5 text-right">Credit</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">${rowsHtml || '<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">No activity in range.</td></tr>'}</tbody>
+                <tfoot class="bg-slate-50 font-bold text-slate-900 border-t-2 border-slate-200">
+                  <tr>
+                    <td colspan="3" class="px-5 py-3">Total</td>
+                    <td class="px-5 py-3 text-right tabular-nums">${centsToDollars(tbDebitTotal)}</td>
+                    <td class="px-5 py-3 text-right tabular-nums">${centsToDollars(tbCreditTotal)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          `;
+        } else if (state.reportTab === 'income-statement') {
+          const summary = computeSummaryTotals(startDate, endDate);
+          const incomeAccs = state.accounts.filter(a => a.type === 'Income').sort((a, b) => a.code.localeCompare(b.code));
+          const expenseAccs = state.accounts.filter(a => a.type === 'Expense').sort((a, b) => a.code.localeCompare(b.code));
+
+          container.innerHTML = `
+            <div class="px-6 py-4 border-b border-slate-100">
+              <h3 class="text-base font-semibold text-slate-900">Income Statement (Profit &amp; Loss)</h3>
+              <p class="text-xs text-slate-500">Revenue minus Expenses for the selected period</p>
+            </div>
+            <div class="p-6 space-y-6">
+              <div>
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-sky-700 mb-2">Income</h4>
+                <div class="divide-y divide-slate-100 border rounded-lg border-slate-200">
+                  ${incomeAccs.map(a => `
+                    <div class="px-4 py-2.5 flex justify-between text-sm">
+                      <span class="text-slate-700">${escapeHtml(a.code)} · ${escapeHtml(a.name)}</span>
+                      <span class="font-medium tabular-nums">${centsToDollars(summary.balances[a.id]?.balance || 0)}</span>
+                    </div>
+                  `).join('')}
+                  <div class="px-4 py-2.5 flex justify-between text-sm font-bold bg-slate-50">
+                    <span>Total Income</span>
+                    <span class="tabular-nums">${centsToDollars(summary.byType.Income)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-rose-700 mb-2">Expenses</h4>
+                <div class="divide-y divide-slate-100 border rounded-lg border-slate-200">
+                  ${expenseAccs.map(a => `
+                    <div class="px-4 py-2.5 flex justify-between text-sm">
+                      <span class="text-slate-700">${escapeHtml(a.code)} · ${escapeHtml(a.name)}</span>
+                      <span class="font-medium tabular-nums">${centsToDollars(summary.balances[a.id]?.balance || 0)}</span>
+                    </div>
+                  `).join('')}
+                  <div class="px-4 py-2.5 flex justify-between text-sm font-bold bg-slate-50">
+                    <span>Total Expenses</span>
+                    <span class="tabular-nums">${centsToDollars(summary.byType.Expense)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="p-4 rounded-xl border ${summary.netIncome >= 0 ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-rose-50 border-rose-200 text-rose-900'} flex items-center justify-between">
+                <span class="font-bold text-base">Net Income</span>
+                <span class="font-bold text-lg tabular-nums">${centsToDollars(summary.netIncome)}</span>
+              </div>
+            </div>
+          `;
+        } else if (state.reportTab === 'balance-sheet') {
+          const summary = computeSummaryTotals('', endDate);
+          const assets = state.accounts.filter(a => a.type === 'Asset').sort((a, b) => a.code.localeCompare(b.code));
+          const liabilities = state.accounts.filter(a => a.type === 'Liability').sort((a, b) => a.code.localeCompare(b.code));
+          const equity = state.accounts.filter(a => a.type === 'Equity').sort((a, b) => a.code.localeCompare(b.code));
+          const totalLiabAndEq = summary.byType.Liability + summary.totalEquityWithIncome;
+
+          container.innerHTML = `
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">Balance Sheet</h3>
+                <p class="text-xs text-slate-500">Point-in-time snapshot: Assets = Liabilities + Equity</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                ${summary.byType.Asset === totalLiabAndEq ? 'Assets = Liab + Equity ✓' : 'Check Balances'}
+              </span>
+            </div>
+            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div class="space-y-4">
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-emerald-700">Assets</h4>
+                <div class="divide-y divide-slate-100 border rounded-lg border-slate-200">
+                  ${assets.map(a => `
+                    <div class="px-4 py-2.5 flex justify-between text-sm">
+                      <span class="text-slate-700">${escapeHtml(a.code)} · ${escapeHtml(a.name)}</span>
+                      <span class="font-medium tabular-nums">${centsToDollars(summary.balances[a.id]?.balance || 0)}</span>
+                    </div>
+                  `).join('')}
+                  <div class="px-4 py-3 flex justify-between text-sm font-bold bg-slate-50">
+                    <span>Total Assets</span>
+                    <span class="tabular-nums">${centsToDollars(summary.byType.Asset)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="space-y-4">
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-amber-700">Liabilities &amp; Equity</h4>
+                <div class="divide-y divide-slate-100 border rounded-lg border-slate-200">
+                  ${liabilities.map(a => `
+                    <div class="px-4 py-2.5 flex justify-between text-sm">
+                      <span class="text-slate-700">${escapeHtml(a.code)} · ${escapeHtml(a.name)}</span>
+                      <span class="font-medium tabular-nums">${centsToDollars(summary.balances[a.id]?.balance || 0)}</span>
+                    </div>
+                  `).join('')}
+                  ${equity.map(a => `
+                    <div class="px-4 py-2.5 flex justify-between text-sm">
+                      <span class="text-slate-700">${escapeHtml(a.code)} · ${escapeHtml(a.name)}</span>
+                      <span class="font-medium tabular-nums">${centsToDollars(summary.balances[a.id]?.balance || 0)}</span>
+                    </div>
+                  `).join('')}
+                  <div class="px-4 py-2.5 flex justify-between text-sm">
+                    <span class="text-slate-700 italic">Retained / Current Net Income</span>
+                    <span class="font-medium tabular-nums">${centsToDollars(summary.netIncome)}</span>
+                  </div>
+                  <div class="px-4 py-3 flex justify-between text-sm font-bold bg-slate-50">
+                    <span>Total Liabilities &amp; Equity</span>
+                    <span class="tabular-nums">${centsToDollars(totalLiabAndEq)}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          // General Ledger Account Drill-down
+          const sortedAccs = [...state.accounts].sort((a, b) => a.code.localeCompare(b.code));
+          if (!state.selectedLedgerAccountId && sortedAccs.length) {
+            state.selectedLedgerAccountId = sortedAccs[0].id;
+          }
+          const selectedAcc = state.accounts.find(a => a.id === state.selectedLedgerAccountId) || sortedAccs[0];
+          const isDebitNormal = selectedAcc ? DEBIT_NORMAL_TYPES.has(selectedAcc.type) : true;
+
+          const chronological = filterEntriesByDate(state.entries, startDate, endDate)
+            .slice()
+            .sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
+
+          let running = 0;
+          const rows = [];
+          chronological.forEach(entry => {
+            entry.lines.forEach(line => {
+              if (selectedAcc && line.accountId === selectedAcc.id) {
+                const dr = line.debit || 0;
+                const cr = line.credit || 0;
+                running += isDebitNormal ? (dr - cr) : (cr - dr);
+                rows.push({
+                  date: entry.date,
+                  memo: entry.memo,
+                  note: line.note,
+                  dr,
+                  cr,
+                  running
+                });
+              }
+            });
+          });
+
+          container.innerHTML = `
+            <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 class="text-base font-semibold text-slate-900">Account Ledger (T-Account History)</h3>
+                <p class="text-xs text-slate-500">Chronological running balance for a single account</p>
+              </div>
+              <select id="gl-account-select" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">
+                ${sortedAccs.map(a => `<option value="${a.id}" ${selectedAcc && a.id === selectedAcc.id ? 'selected' : ''}>${escapeHtml(a.code)} · ${escapeHtml(a.name)} (${a.type})</option>`).join('')}
+              </select>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-sm text-left">
+                <thead class="bg-slate-50 text-xs uppercase text-slate-500">
+                  <tr>
+                    <th class="px-5 py-2.5">Date</th>
+                    <th class="px-5 py-2.5">Memo</th>
+                    <th class="px-5 py-2.5 text-right">Debit</th>
+                    <th class="px-5 py-2.5 text-right">Credit</th>
+                    <th class="px-5 py-2.5 text-right">Running Balance</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-100">
+                  ${rows.length === 0 ? '<tr><td colspan="5" class="px-5 py-8 text-center text-slate-400">No transactions for this account in the selected range.</td></tr>' : rows.map(r => `
+                    <tr class="hover:bg-slate-50">
+                      <td class="px-5 py-2.5 text-xs text-slate-500 tabular-nums">${escapeHtml(r.date)}</td>
+                      <td class="px-5 py-2.5 font-medium text-slate-800">${escapeHtml(r.memo)} ${r.note ? `<span class="text-xs text-slate-400">(${escapeHtml(r.note)})</span>` : ''}</td>
+                      <td class="px-5 py-2.5 text-right tabular-nums">${r.dr ? centsToDollars(r.dr) : ''}</td>
+                      <td class="px-5 py-2.5 text-right tabular-nums">${r.cr ? centsToDollars(r.cr) : ''}</td>
+                      <td class="px-5 py-2.5 text-right font-semibold tabular-nums">${centsToDollars(r.running)}</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+
+          const sel = document.getElementById('gl-account-select');
+          if (sel) {
+            sel.addEventListener('change', e => {
+              state.selectedLedgerAccountId = e.target.value;
+              renderReports();
+            });
+          }
+        }
+      }
+
+      // Journal Modal Logic
+      function makeAccountSelectHtml(selectedId = '') {
+        const sorted = [...state.accounts].sort((a, b) => a.code.localeCompare(b.code));
+        return sorted.map(a => `<option value="${a.id}" ${a.id === selectedId ? 'selected' : ''}>${escapeHtml(a.code)} · ${escapeHtml(a.name)} (${a.type})</option>`).join('');
+      }
+
+      function appendJournalLineRow(line = { accountId: '', note: '', debit: 0, credit: 0 }) {
+        const container = document.getElementById('jm-lines');
+        const row = document.createElement('div');
+        row.className = 'jm-line-row px-3 py-2 grid grid-cols-12 gap-2 items-center bg-white';
+        row.innerHTML = `
+          <div class="col-span-12 sm:col-span-5">
+            <select class="jm-line-acc w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              ${makeAccountSelectHtml(line.accountId)}
+            </select>
+          </div>
+          <div class="col-span-12 sm:col-span-2">
+            <input type="text" value="${escapeHtml(line.note || '')}" placeholder="Note" class="jm-line-note w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="col-span-5 sm:col-span-2">
+            <input type="number" step="0.01" min="0" value="${line.debit ? (line.debit / 100).toFixed(2) : ''}" placeholder="0.00" class="jm-line-debit w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="col-span-5 sm:col-span-2">
+            <input type="number" step="0.01" min="0" value="${line.credit ? (line.credit / 100).toFixed(2) : ''}" placeholder="0.00" class="jm-line-credit w-full rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs text-right tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div class="col-span-2 sm:col-span-1 text-right">
+            <button type="button" class="btn-remove-jm-line p-1 rounded text-slate-400 hover:text-rose-600 hover:bg-rose-50" title="Remove line">&times;</button>
+          </div>
+        `;
+        container.appendChild(row);
+      }
+
+      function updateJournalModalTotals() {
+        const rows = document.querySelectorAll('#jm-lines .jm-line-row');
+        let totalDr = 0;
+        let totalCr = 0;
+
+        rows.forEach(r => {
+          totalDr += dollarsToCents(r.querySelector('.jm-line-debit').value);
+          totalCr += dollarsToCents(r.querySelector('.jm-line-credit').value);
+        });
+
+        document.getElementById('jm-total-debit').textContent = centsToDollars(totalDr);
+        document.getElementById('jm-total-credit').textContent = centsToDollars(totalCr);
+
+        const pill = document.getElementById('jm-balance-pill');
+        const submitBtn = document.getElementById('btn-submit-journal-modal');
+        const diff = Math.abs(totalDr - totalCr);
+
+        if (totalDr === 0 && totalCr === 0) {
+          pill.className = 'px-2 py-0.5 rounded-full bg-slate-200 text-slate-700';
+          pill.textContent = 'Enter amounts';
+          submitBtn.disabled = true;
+        } else if (diff === 0 && rows.length >= 2) {
+          pill.className = 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+          pill.textContent = 'Balanced ✓';
+          submitBtn.disabled = false;
+        } else {
+          pill.className = 'px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+          pill.textContent = `Out by ${centsToDollars(diff)}`;
+          submitBtn.disabled = true;
+        }
+      }
+
+      function openJournalModal(entry = null, presetLines = null) {
+        document.getElementById('jm-error').classList.add('hidden');
+        document.getElementById('jm-id').value = entry ? entry.id : '';
+        document.getElementById('jm-title').textContent = entry ? 'Edit Journal Entry' : 'New Journal Entry';
+        document.getElementById('jm-date').value = entry ? entry.date : todayISO();
+        document.getElementById('jm-memo').value = entry ? entry.memo : '';
+        document.getElementById('jm-ref').value = entry ? (entry.ref || '') : '';
+
+        const linesEl = document.getElementById('jm-lines');
+        linesEl.innerHTML = '';
+
+        const linesToLoad = entry ? entry.lines : (presetLines || [
+          { accountId: state.accounts.find(a => a.type === 'Expense')?.id || state.accounts[0]?.id || '', note: '', debit: 0, credit: 0 },
+          { accountId: state.accounts.find(a => a.type === 'Asset')?.id || state.accounts[0]?.id || '', note: '', debit: 0, credit: 0 }
+        ]);
+
+        linesToLoad.forEach(l => appendJournalLineRow(l));
+        updateJournalModalTotals();
+        document.getElementById('journal-modal').classList.remove('hidden');
+      }
+
+      function openAccountModal(account = null) {
+        document.getElementById('am-id').value = account ? account.id : '';
+        document.getElementById('am-title').textContent = account ? 'Edit Account' : 'New Account';
+        document.getElementById('am-code').value = account ? account.code : '';
+        document.getElementById('am-type').value = account ? account.type : 'Expense';
+        document.getElementById('am-name').value = account ? account.name : '';
+        document.getElementById('am-desc').value = account ? (account.desc || '') : '';
+        document.getElementById('account-modal').classList.remove('hidden');
+      }
+
+      // Event Bindings
+      function bindEvents() {
+        // Navigation tabs
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.querySelectorAll('[data-goto-tab]').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.gotoTab));
+        });
+
+        document.getElementById('btn-mobile-menu').addEventListener('click', () => {
+          document.getElementById('mobile-nav').classList.toggle('hidden');
+        });
+
+        // Quick Entry Mode Switch
+        document.querySelectorAll('.quick-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.quickMode = btn.dataset.quickMode;
+            document.querySelectorAll('.quick-mode-btn').forEach(b => {
+              const active = b.dataset.quickMode === state.quickMode;
+              b.className = active
+                ? 'quick-mode-btn px-3 py-1.5 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-sm'
+                : 'quick-mode-btn px-3 py-1.5 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900';
+            });
+            renderQuickEntryOptions();
+          });
+        });
+
+        ['qe-amount', 'qe-debit-account', 'qe-credit-account'].forEach(id => {
+          document.getElementById(id).addEventListener('input', updateQuickEntryPreview);
+          document.getElementById(id).addEventListener('change', updateQuickEntryPreview);
+        });
+
+        document.getElementById('btn-qe-to-advanced').addEventListener('click', () => {
+          const cents = dollarsToCents(document.getElementById('qe-amount').value);
+          const dId = document.getElementById('qe-debit-account').value;
+          const cId = document.getElementById('qe-credit-account').value;
+          openJournalModal(null, [
+            { accountId: dId, note: '', debit: cents, credit: 0 },
+            { accountId: cId, note: '', debit: 0, credit: cents }
+          ]);
+          document.getElementById('jm-memo').value = document.getElementById('qe-memo').value;
+          document.getElementById('jm-date').value = document.getElementById('qe-date').value || todayISO();
+          document.getElementById('jm-ref').value = document.getElementById('qe-ref').value;
+        });
+
+        document.getElementById('quick-entry-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const date = document.getElementById('qe-date').value || todayISO();
+          const cents = dollarsToCents(document.getElementById('qe-amount').value);
+          const memo = document.getElementById('qe-memo').value.trim();
+          const ref = document.getElementById('qe-ref').value.trim();
+          const debitId = document.getElementById('qe-debit-account').value;
+          const creditId = document.getElementById('qe-credit-account').value;
+
+          if (cents <= 0 || !memo || !debitId || !creditId) return;
+
+          state.entries.push({
+            id: 'je_' + Date.now(),
+            date,
+            memo,
+            ref,
+            lines: [
+              { accountId: debitId, debit: cents, credit: 0, note: '' },
+              { accountId: creditId, debit: 0, credit: cents, note: '' }
+            ]
+          });
+          saveState();
+          updateEquationBadge();
+          document.getElementById('qe-amount').value = '';
+          document.getElementById('qe-memo').value = '';
+          document.getElementById('qe-ref').value = '';
+          updateQuickEntryPreview();
+          showToast('Transaction posted to ledger');
+        });
+
+        // Journal Filters
+        ['journal-search', 'journal-filter-account', 'journal-filter-month'].forEach(id => {
+          document.getElementById(id).addEventListener('input', renderJournal);
+          document.getElementById(id).addEventListener('change', renderJournal);
+        });
+
+        document.getElementById('btn-journal-clear-filters').addEventListener('click', () => {
+          document.getElementById('journal-search').value = '';
+          document.getElementById('journal-filter-account').value = '';
+          document.getElementById('journal-filter-month').value = '';
+          renderJournal();
+        });
+
+        // Journal List Delegated Edit/Delete
+        document.getElementById('journal-list').addEventListener('click', e => {
+          const editBtn = e.target.closest('[data-edit-entry]');
+          if (editBtn) {
+            const entry = state.entries.find(x => x.id === editBtn.dataset.editEntry);
+            if (entry) openJournalModal(entry);
+            return;
+          }
+          const delBtn = e.target.closest('[data-delete-entry]');
+          if (delBtn) {
+            const id = delBtn.dataset.deleteEntry;
+            openConfirm('Delete Journal Entry', 'Are you sure you want to permanently remove this journal entry? Account balances will recalculate.', () => {
+              state.entries = state.entries.filter(x => x.id !== id);
+              saveState();
+              updateEquationBadge();
+              renderJournal();
+              showToast('Journal entry deleted');
+            });
+          }
+        });
+
+        // Accounts Delegated Ledger/Edit
+        document.getElementById('accounts-container').addEventListener('click', e => {
+          const ledgerBtn = e.target.closest('[data-ledger-account]');
+          if (ledgerBtn) {
+            state.selectedLedgerAccountId = ledgerBtn.dataset.ledgerAccount;
+            state.reportTab = 'general-ledger';
+            switchTab('reports');
+            return;
+          }
+          const editBtn = e.target.closest('[data-edit-account]');
+          if (editBtn) {
+            const acc = state.accounts.find(a => a.id === editBtn.dataset.editAccount);
+            if (acc) openAccountModal(acc);
+          }
+        });
+
+        // Reports Tabs & Dates
+        document.querySelectorAll('.report-tab').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.reportTab = btn.dataset.report;
+            renderReports();
+          });
+        });
+
+        document.getElementById('report-start-date').addEventListener('change', e => {
+          state.reportStartDate = e.target.value;
+          renderReports();
+        });
+        document.getElementById('report-end-date').addEventListener('change', e => {
+          state.reportEndDate = e.target.value;
+          renderReports();
+        });
+        document.getElementById('btn-report-clear-dates').addEventListener('click', () => {
+          state.reportStartDate = '';
+          state.reportEndDate = '';
+          document.getElementById('report-start-date').value = '';
+          document.getElementById('report-end-date').value = '';
+          renderReports();
+        });
+
+        // Journal Modal Controls
+        document.getElementById('btn-open-journal-modal').addEventListener('click', () => openJournalModal());
+        document.getElementById('btn-close-journal-modal').addEventListener('click', () => document.getElementById('journal-modal').classList.add('hidden'));
+        document.getElementById('btn-cancel-journal-modal').addEventListener('click', () => document.getElementById('journal-modal').classList.add('hidden'));
+
+        document.getElementById('btn-add-jm-line').addEventListener('click', () => {
+          appendJournalLineRow({ accountId: state.accounts[0]?.id || '', note: '', debit: 0, credit: 0 });
+          updateJournalModalTotals();
+        });
+
+        document.getElementById('btn-auto-balance').addEventListener('click', () => {
+          const rows = [...document.querySelectorAll('#jm-lines .jm-line-row')];
+          if (rows.length < 2) return;
+          const lastRow = rows[rows.length - 1];
+          let sumDr = 0;
+          let sumCr = 0;
+          rows.slice(0, -1).forEach(r => {
+            sumDr += dollarsToCents(r.querySelector('.jm-line-debit').value);
+            sumCr += dollarsToCents(r.querySelector('.jm-line-credit').value);
+          });
+          const drInput = lastRow.querySelector('.jm-line-debit');
+          const crInput = lastRow.querySelector('.jm-line-credit');
+          if (sumDr > sumCr) {
+            drInput.value = '';
+            crInput.value = ((sumDr - sumCr) / 100).toFixed(2);
+          } else if (sumCr > sumDr) {
+            crInput.value = '';
+            drInput.value = ((sumCr - sumDr) / 100).toFixed(2);
+          }
+          updateJournalModalTotals();
+        });
+
+        document.getElementById('jm-lines').addEventListener('input', e => {
+          const row = e.target.closest('.jm-line-row');
+          if (!row) return;
+          if (e.target.classList.contains('jm-line-debit') && dollarsToCents(e.target.value) > 0) {
+            row.querySelector('.jm-line-credit').value = '';
+          }
+          if (e.target.classList.contains('jm-line-credit') && dollarsToCents(e.target.value) > 0) {
+            row.querySelector('.jm-line-debit').value = '';
+          }
+          updateJournalModalTotals();
+        });
+
+        document.getElementById('jm-lines').addEventListener('click', e => {
+          const rmBtn = e.target.closest('.btn-remove-jm-line');
+          if (rmBtn) {
+            const rows = document.querySelectorAll('#jm-lines .jm-line-row');
+            if (rows.length <= 2) {
+              showToast('A double-entry transaction requires at least 2 lines');
+              return;
+            }
+            rmBtn.closest('.jm-line-row').remove();
+            updateJournalModalTotals();
+          }
+        });
+
+        document.getElementById('journal-modal-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const errEl = document.getElementById('jm-error');
+          const id = document.getElementById('jm-id').value;
+          const date = document.getElementById('jm-date').value;
+          const memo = document.getElementById('jm-memo').value.trim();
+          const ref = document.getElementById('jm-ref').value.trim();
+
+          const rows = [...document.querySelectorAll('#jm-lines .jm-line-row')];
+          const lines = [];
+          let totalDr = 0;
+          let totalCr = 0;
+
+          rows.forEach(r => {
+            const accountId = r.querySelector('.jm-line-acc').value;
+            const note = r.querySelector('.jm-line-note').value.trim();
+            const debit = dollarsToCents(r.querySelector('.jm-line-debit').value);
+            const credit = dollarsToCents(r.querySelector('.jm-line-credit').value);
+            if (debit > 0 || credit > 0) {
+              lines.push({ accountId, note, debit, credit });
+              totalDr += debit;
+              totalCr += credit;
+            }
+          });
+
+          if (lines.length < 2 || totalDr === 0 || totalDr !== totalCr) {
+            errEl.textContent = 'Entry must have at least 2 active lines and Total Debits must equal Total Credits.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          if (id) {
+            const idx = state.entries.findIndex(x => x.id === id);
+            if (idx !== -1) state.entries[idx] = { id, date, memo, ref, lines };
+            showToast('Journal entry updated');
+          } else {
+            state.entries.push({ id: 'je_' + Date.now(), date, memo, ref, lines });
+            showToast('Journal entry posted');
+          }
+
+          saveState();
+          updateEquationBadge();
+          document.getElementById('journal-modal').classList.add('hidden');
+          switchTab(state.activeTab);
+        });
+
+        // Account Modal Controls
+        document.getElementById('btn-open-account-modal').addEventListener('click', () => openAccountModal());
+        document.getElementById('btn-close-account-modal').addEventListener('click', () => document.getElementById('account-modal').classList.add('hidden'));
+        document.getElementById('btn-cancel-account-modal').addEventListener('click', () => document.getElementById('account-modal').classList.add('hidden'));
+
+        document.getElementById('account-modal-form').addEventListener('submit', e => {
+          e.preventDefault();
+          const id = document.getElementById('am-id').value;
+          const code = document.getElementById('am-code').value.trim();
+          const type = document.getElementById('am-type').value;
+          const name = document.getElementById('am-name').value.trim();
+          const desc = document.getElementById('am-desc').value.trim();
+
+          if (!code || !name) return;
+
+          if (id) {
+            const idx = state.accounts.findIndex(a => a.id === id);
+            if (idx !== -1) state.accounts[idx] = { id, code, type, name, desc };
+            showToast('Account updated');
+          } else {
+            state.accounts.push({ id: 'acc_' + Date.now(), code, type, name, desc });
+            showToast('Account added to Chart of Accounts');
+          }
+
+          saveState();
+          document.getElementById('account-modal').classList.add('hidden');
+          renderAccounts();
+        });
+
+        // Confirm Modal Controls
+        document.getElementById('cm-cancel').addEventListener('click', () => {
+          confirmCallback = null;
+          document.getElementById('confirm-modal').classList.add('hidden');
+        });
+        document.getElementById('cm-confirm').addEventListener('click', () => {
+          document.getElementById('confirm-modal').classList.add('hidden');
+          if (typeof confirmCallback === 'function') confirmCallback();
+          confirmCallback = null;
+        });
+
+        // Data Export / Import / Reset
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify({ accounts: state.accounts, entries: state.entries }, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `equilibrium-ledger-${todayISO()}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('JSON backup exported');
+        });
+
+        document.getElementById('btn-export-csv').addEventListener('click', () => {
+          const accMap = getAccountMap();
+          const lines = [['Entry ID', 'Date', 'Memo', 'Ref', 'Account Code', 'Account Name', 'Type', 'Debit', 'Credit', 'Line Note']];
+          state.entries.forEach(e => {
+            e.lines.forEach(l => {
+              const acc = accMap[l.accountId] || {};
+              lines.push([
+                e.id,
+                e.date,
+                `"${String(e.memo || '').replace(/"/g, '""')}"`,
+                `"${String(e.ref || '').replace(/"/g, '""')}"`,
+                acc.code || '',
+                `"${String(acc.name || '').replace(/"/g, '""')}"`,
+                acc.type || '',
+                (l.debit / 100).toFixed(2),
+                (l.credit / 100).toFixed(2),
+                `"${String(l.note || '').replace(/"/g, '""')}"`
+              ]);
+            });
+          });
+          const csv = lines.map(r => r.join(',')).join('\n');
+          const blob = new Blob([csv], { type: 'text/csv' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `equilibrium-journal-${todayISO()}.csv`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('CSV journal exported');
+        });
+
+        document.getElementById('input-import-json').addEventListener('change', e => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = ev => {
+            try {
+              const parsed = JSON.parse(ev.target.result);
+              if (!Array.isArray(parsed.accounts) || !Array.isArray(parsed.entries)) {
+                showToast('Invalid JSON backup format');
+                return;
+              }
+              state.accounts = parsed.accounts;
+              state.entries = parsed.entries;
+              saveState();
+              updateEquationBadge();
+              switchTab('dashboard');
+              showToast('Backup imported successfully');
+            } catch (err) {
+              showToast('Failed to parse JSON file');
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        document.getElementById('btn-load-sample').addEventListener('click', () => {
+          openConfirm('Restore Demo Data', 'This will replace your current accounts and entries with the sample dataset.', () => {
+            const def = getDefaultData();
+            state.accounts = def.accounts;
+            state.entries = def.entries;
+            saveState();
+            updateEquationBadge();
+            switchTab('dashboard');
+            showToast('Demo data restored');
+          });
+        });
+
+        document.getElementById('btn-clear-data').addEventListener('click', () => {
+          openConfirm('Clear All Journal Entries', 'All journal entries will be removed while keeping your Chart of Accounts.', () => {
+            state.entries = [];
+            saveState();
+            updateEquationBadge();
+            switchTab('dashboard');
+            showToast('Journal cleared');
+          });
+        });
+      }
+
+      // Initialize
+      loadState();
+      bindEvents();
+      updateEquationBadge();
+      switchTab('dashboard');
+    })();
+  </script>
+</body>
+</html>
